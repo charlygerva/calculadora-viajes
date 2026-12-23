@@ -1,12 +1,12 @@
 {
-  "name": "Calculadora de viajes",
-  "short_name": "Viajes",
+  "name": "Iveco 190-33",
+  "short_name": "Iveco 190-33",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#12344d",
-  "theme_color": "#12344d",
+  "background_color": "#0d0319",
+  "theme_color": "#0d0319",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

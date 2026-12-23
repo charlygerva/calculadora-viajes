@@ -1,7 +1,7 @@
 // Al cambiar la app, subir el número de versión para que los dispositivos la actualicen.
 const PREFIJO = 'calculadora-viajes-';
-const CACHE = PREFIJO + 'v1';
-const ARCHIVOS = ['./', 'index.html', 'calculo.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = PREFIJO + 'v2';
+const ARCHIVOS = ['./', 'index.html', 'calculo.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fuente.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

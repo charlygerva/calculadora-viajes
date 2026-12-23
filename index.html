@@ -3,50 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Calculadora de viajes</title>
+<title>Iveco 190-33 · Calculadora de viajes</title>
 <meta name="description" content="Calculá si un flete deja ganancia antes de aceptarlo.">
-<meta name="theme-color" content="#12344d">
+<meta name="theme-color" content="#24083f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root { color-scheme: light dark; --fondo:#f1f4f6; --caja:#fff; --texto:#14212b; --suave:#536572; --linea:#cbd5dc;
-  --marca:#12344d; --sobre-marca:#fff; --bien:#17693a; --justo:#8a5300; --mal:#b3261e; }
-@media (prefers-color-scheme: dark) { :root { --fondo:#0e161c; --caja:#18242d; --texto:#edf2f5; --suave:#a3b4bf; --linea:#364852; --marca:#8cc8ef; --sobre-marca:#0b1f2d; } }
+@font-face { font-family:"Chakra Petch"; font-weight:700; font-display:swap; src:url(fuente.woff2) format("woff2"); }
+:root { color-scheme:dark; --fondo:#000; --texto:#f3ecff; --suave:#b3a7cf; --violeta:#c45cff; --flu:#f4ff3a; --turq:#2af5ff; --rosa:#ff3ec8;
+  --bien:#1eff6e; --mal:#ff4a66; --linea:rgba(196,92,255,.32); --titulo:"Chakra Petch",system-ui,sans-serif; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-body { margin:0; background:var(--fondo); color:var(--texto); font:17px/1.45 system-ui,sans-serif; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
-header, main { max-width:1000px; margin:auto; padding:14px 16px; }
-h1 { font-size:1.35rem; margin:0; } h2 { font-size:1.1rem; margin:0 0 12px; }
-section > .caja, .columnas > * { margin-bottom:14px; }
-.caja { background:var(--caja); border:1px solid var(--linea); border-radius:12px; padding:16px; }
+body { margin:0; min-height:100vh; color:var(--texto); font:17px/1.45 system-ui,"Segoe UI",Roboto,sans-serif; padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 60% at 50% -10%,rgba(120,40,200,.4),transparent 60%),radial-gradient(80% 40% at 100% 100%,rgba(42,245,255,.09),transparent 70%),#000; }
+header { position:sticky; top:0; z-index:5; text-align:center; padding:calc(env(safe-area-inset-top) + 10px) 16px 10px; background:linear-gradient(180deg,#24083f,#120321);
+  border-bottom:1px solid var(--violeta); box-shadow:0 6px 24px rgba(196,92,255,.35); }
+main { max-width:1000px; margin:auto; padding:16px 14px; }
+h1, h2, h3, .grande, #veredicto, nav button { font-family:var(--titulo); font-weight:700; }
+h1 { margin:0; font-size:1.7rem; line-height:1.1; letter-spacing:1px; text-shadow:0 0 10px rgba(196,92,255,.9),0 0 24px rgba(196,92,255,.5); }
+h1 span { color:#fbffc9; text-shadow:0 0 10px var(--flu),0 0 22px rgba(244,255,58,.5); }
+header p { margin:4px 0 0; font-size:.8rem; letter-spacing:1.5px; color:var(--turq); text-shadow:0 0 8px rgba(42,245,255,.6); }
+h2 { font-size:1.15rem; margin:0 0 12px; color:var(--turq); text-shadow:0 0 10px rgba(42,245,255,.5); }
+section > .caja, .columnas > * { margin-bottom:16px; }
+.caja { background:linear-gradient(180deg,rgba(60,20,110,.28),rgba(20,6,40,.4)); border:1px solid var(--linea); border-radius:16px; padding:16px; box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 18px rgba(196,92,255,.12); }
 .campos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .ancho { grid-column:1/-1; }
-label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; font-size:.9rem; color:var(--suave); min-width:0; }
-input, select { width:100%; min-height:48px; padding:8px 10px; font:inherit; font-size:1.05rem; color:var(--texto); background:var(--fondo); border:1px solid var(--suave); border-radius:8px; }
-button { min-height:48px; padding:8px 14px; font:inherit; font-weight:600; border-radius:8px; border:1px solid var(--marca); color:var(--marca); background:transparent; cursor:pointer; }
-button.fuerte { background:var(--marca); color:var(--sobre-marca); }
-:focus-visible { outline:3px solid #e08a00; outline-offset:2px; }
+label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; font-size:.9rem; color:#d2c1f3; min-width:0; }
+input, select { width:100%; min-height:48px; padding:8px 10px; font:inherit; font-size:1.05rem; color:var(--texto); background:#120624; border:1px solid rgba(196,92,255,.6); border-radius:11px; }
+input::placeholder { color:#9385b3; }
+input:focus, select:focus { border-color:var(--turq); box-shadow:0 0 16px rgba(42,245,255,.35); }
+button { min-height:48px; padding:8px 14px; font:inherit; font-weight:600; color:var(--texto); background:rgba(255,255,255,.04); border:1px solid rgba(196,92,255,.6); border-radius:11px; cursor:pointer; }
+button.fuerte { background:linear-gradient(180deg,#5a17a6,#3d0b73); border-color:var(--violeta); color:#fff; box-shadow:0 0 14px rgba(196,92,255,.5); }
+#compartir { border-color:var(--bien); color:var(--bien); }
+:focus-visible { outline:2px solid var(--flu); outline-offset:2px; }
 .botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-#veredicto { font-size:1.6rem; font-weight:800; text-align:center; padding:14px; border-radius:10px; color:#fff; }
-.CONVIENE { background:var(--bien); } .JUSTO { background:var(--justo); } .NO { background:var(--mal); }
-.grande { font-size:1.7rem; font-weight:800; font-variant-numeric:tabular-nums; }
-.aviso { border-left:4px solid #e08a00; padding:8px 12px; background:var(--fondo); margin:12px 0; }
+#veredicto { font-size:1.8rem; letter-spacing:1px; text-align:center; padding:14px; border-radius:12px; border:2px solid; background:#07010f; box-shadow:0 0 20px -2px currentColor,inset 0 0 16px -6px currentColor; text-shadow:0 0 14px currentColor; }
+.CONVIENE { color:var(--bien); } .JUSTO { color:var(--flu); } .NO { color:var(--mal); }
+.grande { font-size:1.9rem; color:#fbffc9; text-shadow:0 0 12px rgba(244,255,58,.6); }
+.aviso { border:1px solid rgba(244,255,58,.4); border-radius:11px; padding:10px 12px; background:rgba(244,255,58,.05); margin:14px 0; }
+.aviso strong { color:var(--flu); }
 dl { margin:12px 0 0; } dl div { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--linea); }
 dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
 .suave { color:var(--suave); font-size:.9rem; } p { margin:8px 0; }
-progress { width:100%; height:18px; accent-color:var(--bien); }
-.viaje h3 { margin:0; font-size:1.05rem; overflow-wrap:anywhere; }
+progress { appearance:none; width:100%; height:16px; border:1px solid var(--linea); border-radius:9px; overflow:hidden; background:#120624; }
+progress::-webkit-progress-bar { background:#120624; }
+progress::-webkit-progress-value { background:linear-gradient(90deg,var(--turq),var(--bien)); }
+progress::-moz-progress-bar { background:var(--bien); }
+.viaje h3 { margin:0; font-size:1.1rem; color:var(--rosa); text-shadow:0 0 10px rgba(255,62,200,.5); overflow-wrap:anywhere; }
 .check { flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; min-height:44px; color:var(--texto); }
-.check input { width:24px; min-height:24px; }
-nav { position:fixed; inset:auto 0 0; display:flex; justify-content:center; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--caja); border-top:1px solid var(--linea); }
-nav button { flex:1; max-width:220px; border-color:transparent; padding:8px 4px; }
-nav button[aria-current] { background:var(--marca); color:var(--sobre-marca); }
+.check input { width:24px; min-height:24px; accent-color:var(--bien); }
+nav { position:fixed; inset:auto 0 0; z-index:5; display:flex; justify-content:center; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:#0d0319; border-top:1px solid var(--violeta); box-shadow:0 -6px 24px rgba(196,92,255,.3); }
+nav button { flex:1; max-width:220px; border-color:transparent; background:none; padding:8px 4px; color:var(--suave); }
+nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 16px rgba(244,255,58,.5); }
 @media (min-width:800px) { .columnas { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; } }
 </style>
 </head>
 <body>
-<header><h1>Calculadora de viajes</h1></header>
+<header><h1>IVECO <span>190-33</span></h1><p>TURBO · 334 HP · CALCULADORA DE VIAJES</p></header>
 <main>
   <section id="calcular">
     <div class="columnas">

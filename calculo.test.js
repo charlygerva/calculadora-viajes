@@ -61,7 +61,7 @@ test('la tarifa mínima deja justo el margen deseado', () => {
 });
 
 test('los días que ocupa el camión pesan en el veredicto', () => {
-  const cam = { ...camion, gananciaDia: '100.000' };
+  const cam = { ...camion, cubierta: '300.000' };
   // 570 km: gasoil $527.250; quedan $246.000
   const v = { kmCargado: '285', kmVacio: '285', tipoTarifa: 'total', tarifa: '773.250' };
   const r = calcular(v, cam);
@@ -73,7 +73,17 @@ test('los días que ocupa el camión pesan en el veredicto', () => {
   cerca(minimo.ganancia, 400000);
   assert.equal(minimo.veredicto, 'CONVIENE');
   assert.equal(calcular({ ...v, dias: '2' }, cam).veredicto, 'CONVIENE');
-  assert.equal(calcular(v, { ...cam, gananciaDia: '' }).veredicto, 'CONVIENE');
+  assert.equal(calcular(v, { ...cam, cubierta: '' }).veredicto, 'CONVIENE');
+});
+
+test('una cubierta de $770.000 cada 3 días', () => {
+  const cam = { ...camion, cubierta: '770.000' };
+  const v = { kmCargado: '285', kmVacio: '285', toneladas: '30', dias: '3', tipoTarifa: 'tonelada', tarifa: '25.775' };
+  const r = calcular(v, cam);
+  assert.equal(r.veredicto, 'NO CONVIENE');
+  cerca(r.gananciaMinima, 770000);
+  cerca(r.fleteConviene, 1297250);
+  assert.equal(calcular({ ...v, tarifa: '43.242' }, cam).veredicto, 'CONVIENE');
 });
 
 test('datos vacíos, cero o imposibles dan error', () => {

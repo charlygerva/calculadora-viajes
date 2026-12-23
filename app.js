@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'calculadora-viajes';
 const CAMION = { consumoCargado: '37', consumoVacio: '37', gasoil: '2.500', tipoChofer: 'porcentaje', chofer: '',
-  desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', gananciaDia: '100.000', meta: '1.200.000' };
+  desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', cubierta: '770.000', meta: '1.200.000' };
 const VIAJE = { origen: '', origenPos: '', destino: '', destinoPos: '', nombre: '', fecha: '', toneladas: '30', kmCargado: '', kmVacio: '', tipoTarifa: 'tonelada', tarifa: '',
   peajes: '', otros: '', comision: '', dias: '', plazo: '' };
 const GASTOS = { gasoil: 'Gasoil', chofer: 'Chofer', desgaste: 'Cubiertas y arreglos', peajes: 'Peajes', otros: 'Otros',
@@ -62,7 +62,7 @@ function mostrarResultado() {
   $('ganancia').textContent = pesos(Math.abs(r.ganancia));
   $('por-km').textContent = pesos(r.gananciaPorKm) + ' por km, sobre ' + numero(r.km, 1) + ' km en total';
   $('por-dia').textContent = pesos(r.gananciaPorDia) + ' por día, con el camión ocupado ' + numero(r.dias, 1) + (r.dias === 1 ? ' día' : ' días') +
-    (r.minimoPorDia ? '. Tu mínimo es ' + pesos(r.minimoPorDia) + ' por día.' : '.');
+    (r.minimoPorDia ? '. Para que quede una cubierta cada 3 días, tienen que ser ' + pesos(r.minimoPorDia) + ' por día.' : '.');
   $('minima').textContent = 'Para no perder: ' + haciaArriba(r.tarifaSinPerder) + unidad(actual) + '. Para que valga la pena: ' + haciaArriba(r.tarifaMinima) + unidad(actual) + '.';
   $('adelanto').hidden = !r.plazo;
   $('adelanto').textContent = 'Tenés que adelantar unos ' + pesos(r.adelanto) + ' y esperar ' + numero(r.plazo) + ' días para cobrar.';

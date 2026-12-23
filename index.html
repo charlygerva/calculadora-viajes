@@ -138,7 +138,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
         <label>Viajes por mes<input name="viajesMes" inputmode="decimal"></label>
         <label>Impuestos (% del flete)<input name="impuestos" inputmode="decimal"></label>
         <label>Margen deseado (%)<input name="margen" inputmode="decimal"></label>
-        <label class="ancho">Lo mínimo que querés ganar por día de camión ocupado ($)<input name="gananciaDia" inputmode="decimal"></label>
+        <label class="ancho">Precio de una cubierta ($). Es lo mínimo que tiene que quedar cada 3 días de viaje<input name="cubierta" inputmode="decimal"></label>
         <label class="ancho">Meta de ganancia por mes ($)<input name="meta" inputmode="decimal"></label>
       </div>
       <p class="suave">Se guarda solo. Si un gasto no existe, poné 0; si lo dejás vacío, la app te avisa que falta. Cambiar estos datos no modifica los viajes ya guardados.</p>
@@ -156,8 +156,8 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
   <button data-ir="viajes">Mis viajes</button>
   <button data-ir="camion">Mi camión</button>
 </nav>
-<script src="calculo.js?v=5"></script>
+<script src="calculo.js?v=6"></script>
 <script src="ruta.js?v=4"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

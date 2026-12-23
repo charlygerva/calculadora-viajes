@@ -21,7 +21,7 @@
   const CAMPOS_CAMION = {
     consumoCargado: 'consumo cargado', consumoVacio: 'consumo vacío', gasoil: 'precio del gasoil',
     chofer: 'chofer', desgaste: 'desgaste por km', fijos: 'gastos fijos del mes',
-    viajesMes: 'viajes por mes', impuestos: 'impuestos', margen: 'margen deseado', gananciaDia: 'ganancia mínima por día',
+    viajesMes: 'viajes por mes', impuestos: 'impuestos', margen: 'margen deseado', cubierta: 'precio de la cubierta',
   };
 
   function calcular(viaje, camion) {
@@ -72,7 +72,9 @@
     // Si no se cargan los días: 500 km por día más 2 días para cargar, esperar y descargar.
     const diasEstimados = Math.ceil(km / 500) + 2;
     const dias = v.dias || diasEstimados;
-    const gananciaMinima = c.gananciaDia * dias;
+    // Regla del dueño: cada 3 días de viaje tiene que quedar limpio el valor de una cubierta.
+    const minimoPorDia = c.cubierta / 3;
+    const gananciaMinima = minimoPorDia * dias;
     const fleteConviene = Math.max(fleteMinimo, (costoSinPorcentajes + gananciaMinima) / (1 - porcentajes));
     const tolerancia = 0.01; // un centavo, por redondeo de decimales
 
@@ -83,7 +85,7 @@
     return {
       errores, km, flete, litros, gastos, costo, ganancia, faltan,
       gananciaPorKm: ganancia / km,
-      dias, diasEstimados, gananciaMinima, minimoPorDia: c.gananciaDia, gananciaPorDia: ganancia / dias,
+      dias, diasEstimados, gananciaMinima, minimoPorDia, gananciaPorDia: ganancia / dias,
       fleteSinPerder, fleteConviene,
       tarifaSinPerder: fleteSinPerder / unidades,
       tarifaMinima: fleteConviene / unidades,

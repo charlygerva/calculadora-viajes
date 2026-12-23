@@ -1,7 +1,7 @@
 // Con señal usa siempre la última versión publicada; sin señal, la copia guardada.
 const PREFIJO = 'calculadora-viajes-';
 const CACHE = PREFIJO + 'v3';
-const ARCHIVOS = ['./', 'index.html', 'calculo.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fuente.woff2'];
+const ARCHIVOS = ['./', 'index.html', 'calculo.js', 'ruta.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fuente.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

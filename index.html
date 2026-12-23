@@ -37,6 +37,13 @@ button { min-height:48px; padding:8px 14px; font:inherit; font-weight:600; color
 button.fuerte { background:linear-gradient(180deg,#5a17a6,#3d0b73); border-color:var(--violeta); color:#fff; box-shadow:0 0 14px rgba(196,92,255,.5); }
 #compartir { border-color:var(--bien); color:var(--bien); }
 :focus-visible { outline:2px solid var(--flu); outline-offset:2px; }
+a { color:var(--turq); }
+.opciones { margin-top:6px; border:1px solid var(--turq); border-radius:11px; overflow:hidden; background:#0d0319; box-shadow:0 0 16px rgba(42,245,255,.25); }
+.opciones button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--linea); border-radius:0; }
+.opciones small { display:block; color:var(--suave); font-weight:400; }
+.opciones p { margin:0; padding:10px 14px; }
+#ruta { border:1px solid rgba(42,245,255,.4); border-radius:11px; padding:10px 12px; } #ruta p { margin:0 0 6px; }
+#ruta a { display:inline-block; padding:8px 0; }
 .botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 #veredicto { font-size:1.8rem; letter-spacing:1px; text-align:center; padding:14px; border-radius:12px; border:2px solid; background:#07010f; box-shadow:0 0 20px -2px currentColor,inset 0 0 16px -6px currentColor; text-shadow:0 0 14px currentColor; }
 .CONVIENE { color:var(--bien); } .JUSTO { color:var(--flu); } .NO { color:var(--mal); }
@@ -67,7 +74,11 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
       <form id="form-viaje" class="caja" autocomplete="off">
         <h2>El viaje</h2>
         <div class="campos">
-          <label class="ancho">Destino o cliente<input name="nombre" maxlength="80" placeholder="Ej.: Campana a Rosario"></label>
+          <div class="ancho lugar"><label>Localidad de origen<input name="origen" maxlength="80" placeholder="Ej.: Campana"></label><div class="opciones" data-para="origen" hidden></div></div>
+          <div class="ancho lugar"><label>Localidad de destino<input name="destino" maxlength="80" placeholder="Ej.: Añelo"></label><div class="opciones" data-para="destino" hidden></div></div>
+          <label class="ancho check"><input type="checkbox" id="vuelvo-vacio" checked>Vuelvo vacío (suma los km de vuelta)</label>
+          <div class="ancho" id="ruta" hidden><p id="ruta-texto" role="status"></p><a id="ruta-google" target="_blank" rel="noopener">Ver la ruta en Google Maps</a></div>
+          <label class="ancho">Cliente o nombre (opcional)<input name="nombre" maxlength="80"></label>
           <label>Fecha<input name="fecha" type="date"></label>
           <label>Toneladas<input name="toneladas" inputmode="decimal"></label>
           <label>Km cargado<input name="kmCargado" inputmode="decimal"></label>
@@ -80,6 +91,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
           <label>Cobro a (días)<input name="plazo" inputmode="numeric"></label>
         </div>
         <div class="botones"><button type="button" id="limpiar">Limpiar</button></div>
+        <p class="suave">Distancias: datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">corregir el mapa</a>), servicio FOSSGIS. Localidades: Georef, datos.gob.ar.</p>
       </form>
       <div class="caja" id="resultado">
         <h2>Resultado</h2>
@@ -142,6 +154,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
   <button data-ir="camion">Mi camión</button>
 </nav>
 <script src="calculo.js"></script>
+<script src="ruta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

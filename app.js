@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const CLAVE = 'calculadora-viajes';
 const CAMION = { consumoCargado: '37', consumoVacio: '37', gasoil: '2.500', tipoChofer: 'porcentaje', chofer: '',
   desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', meta: '1.200.000' };
-const VIAJE = { nombre: '', fecha: '', toneladas: '30', kmCargado: '', kmVacio: '', tipoTarifa: 'tonelada', tarifa: '',
+const VIAJE = { origen: '', origenPos: '', destino: '', destinoPos: '', nombre: '', fecha: '', toneladas: '30', kmCargado: '', kmVacio: '', tipoTarifa: 'tonelada', tarifa: '',
   peajes: '', otros: '', comision: '', plazo: '' };
 const GASTOS = { gasoil: 'Gasoil', chofer: 'Chofer', desgaste: 'Cubiertas y arreglos', peajes: 'Peajes', otros: 'Otros',
   fijos: 'Parte de gastos fijos', comision: 'Comisión', impuestos: 'Impuestos' };
@@ -11,6 +11,7 @@ const GASTOS = { gasoil: 'Gasoil', chofer: 'Chofer', desgaste: 'Cubiertas y arre
 const numero = (n, dec = 0) => n.toLocaleString('es-AR', { maximumFractionDigits: dec });
 const pesos = (n) => { const r = Math.round(n) || 0; return (r < 0 ? '-$' : '$') + numero(Math.abs(r)); };
 const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const nombreDe = (v) => v.nombre || (v.origen && v.destino ? v.origen + ' → ' + v.destino : 'Viaje sin nombre');
 const nuevoViaje = () => ({ ...VIAJE, fecha: hoy() });
 
 // Arma datos seguros a partir de lo guardado o importado; tira error si no es una copia de esta app.
@@ -89,7 +90,7 @@ function mostrarViajes() {
     const r = Calculo.calcular(g.viaje, g.camion);
     const caja = Object.assign(document.createElement('article'), { className: 'caja viaje' });
     caja.style.marginBottom = '14px';
-    const nombre = g.viaje.nombre || 'Viaje sin nombre';
+    const nombre = nombreDe(g.viaje);
     const titulo = Object.assign(document.createElement('h3'), { textContent: nombre });
     const info = Object.assign(document.createElement('p'), { textContent: g.viaje.fecha.split('-').reverse().join('/') + ' · ' + r.veredicto + ' · ' + (r.ganancia < 0 ? 'Pérdida ' : 'Ganancia ') + pesos(Math.abs(r.ganancia)) });
     const etiqueta = Object.assign(document.createElement('label'), { className: 'check' });
@@ -98,7 +99,7 @@ function mostrarViajes() {
     etiqueta.append(check, 'Realizado');
     const botones = Object.assign(document.createElement('div'), { className: 'botones' });
     const duplicar = Object.assign(document.createElement('button'), { textContent: 'Duplicar' });
-    duplicar.onclick = () => { actual = { ...g.viaje, fecha: hoy() }; llenar($('form-viaje'), actual); ir('calcular'); };
+    duplicar.onclick = () => { actual = { ...g.viaje, fecha: hoy() }; llenar($('form-viaje'), actual); cerrarRuta(); ir('calcular'); };
     const borrar = Object.assign(document.createElement('button'), { textContent: 'Borrar' });
     borrar.onclick = () => { if (confirm('¿Borrar "' + nombre + '"?')) { datos.viajes.splice(datos.viajes.indexOf(g), 1); guardarDatos(); mostrarViajes(); } };
     botones.append(duplicar, borrar);
@@ -119,7 +120,7 @@ function ir(seccion) {
 }
 document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
 
-$('form-viaje').oninput = (e) => { actual[e.target.name] = e.target.value; mostrarResultado(); };
+$('form-viaje').oninput = (e) => { if (!e.target.name) return; actual[e.target.name] = e.target.value; mostrarResultado(); };
 $('form-camion').oninput = (e) => { datos.camion[e.target.name] = e.target.value; guardarDatos(); };
 for (const form of [$('form-viaje'), $('form-camion')]) {
   form.onsubmit = (e) => e.preventDefault();
@@ -134,7 +135,75 @@ for (const form of [$('form-viaje'), $('form-camion')]) {
     form.oninput(e);
   });
 }
-$('limpiar').onclick = () => { actual = nuevoViaje(); llenar($('form-viaje'), actual); mostrarResultado(); };
+$('limpiar').onclick = () => { actual = nuevoViaje(); llenar($('form-viaje'), actual); cerrarRuta(); mostrarResultado(); };
+// --- Origen, destino y km automáticos ---
+let kmRuta = null; // km que puso la app; null si no hay ruta calculada
+let pedidoRuta = 0;
+const opciones = (campo) => document.querySelector('[data-para=' + campo + ']');
+function ponerKm(cargado, vacio) {
+  Object.assign(actual, { kmCargado: cargado, kmVacio: vacio });
+  llenar($('form-viaje'), { kmCargado: cargado, kmVacio: vacio });
+  mostrarResultado();
+}
+function cerrarRuta() {
+  pedidoRuta++; kmRuta = null;
+  $('ruta').hidden = true;
+  for (const campo of ['origen', 'destino']) { buscador[campo].turno++; clearTimeout(buscador[campo].espera); opciones(campo).hidden = true; }
+}
+async function calcularRuta() {
+  const pedido = ++pedidoRuta;
+  if (!actual.origenPos || !actual.destinoPos) return;
+  $('ruta').hidden = false;
+  $('ruta-google').href = Ruta.enGoogle(actual.origen, actual.destino);
+  $('ruta-texto').textContent = 'Calculando los km…';
+  try {
+    const km = await Ruta.km(actual.origenPos, actual.destinoPos);
+    if (pedido !== pedidoRuta) return;
+    kmRuta = km;
+    ponerKm(numero(km), $('vuelvo-vacio').checked ? numero(km) : '');
+    $('ruta-texto').textContent = numero(km) + ' km de ida, entre los centros de las localidades. Si vas a un pozo o a un campo, sumá esos km a mano, de ida y de vuelta.';
+  } catch {
+    if (pedido === pedidoRuta) $('ruta-texto').textContent = 'No se pudieron calcular los km. Revisá la conexión o ponelos a mano.';
+  }
+}
+const buscador = { origen: { turno: 0 }, destino: { turno: 0 } };
+function avisar(caja, texto) { caja.replaceChildren(Object.assign(document.createElement('p'), { className: 'suave', textContent: texto })); caja.hidden = false; }
+for (const campo of ['origen', 'destino']) {
+  const b = buscador[campo], caja = opciones(campo), entrada = $('form-viaje').elements[campo];
+  entrada.addEventListener('input', () => {
+    const turno = ++b.turno;
+    clearTimeout(b.espera);
+    const habiaRuta = kmRuta !== null || (actual.origenPos && actual.destinoPos);
+    actual[campo + 'Pos'] = '';
+    caja.replaceChildren(); caja.hidden = true;
+    pedidoRuta++; $('ruta').hidden = true;
+    // Los km de la ruta anterior ya no corresponden.
+    if (habiaRuta) { kmRuta = null; ponerKm('', ''); }
+    if (entrada.value.trim().length < 3) return;
+    b.espera = setTimeout(async () => {
+      avisar(caja, 'Buscando…');
+      try {
+        const lugares = await Ruta.buscar(entrada.value);
+        if (turno !== b.turno) return;
+        if (!lugares.length) return avisar(caja, 'No encontré esa localidad. Probá con otra cercana o poné los km a mano.');
+        caja.replaceChildren(...lugares.map((l) => {
+          const boton = Object.assign(document.createElement('button'), { type: 'button', textContent: l.nombre });
+          if (l.zona) boton.append(Object.assign(document.createElement('small'), { textContent: 'Zona: ' + l.zona }));
+          boton.onclick = () => {
+            b.turno++;
+            actual[campo] = entrada.value = l.nombre.slice(0, 80);
+            actual[campo + 'Pos'] = l.pos;
+            caja.hidden = true;
+            calcularRuta();
+          };
+          return boton;
+        }));
+      } catch { if (turno === b.turno) avisar(caja, 'No se pudo buscar. Revisá la conexión o poné los km a mano.'); }
+    }, 400);
+  });
+}
+$('vuelvo-vacio').onchange = () => ponerKm(actual.kmCargado, $('vuelvo-vacio').checked ? actual.kmCargado : '');
+
 $('mes').onchange = () => { if (!$('mes').value) $('mes').value = hoy().slice(0, 7); mostrarViajes(); };
 
 $('guardar').onclick = () => {
@@ -146,7 +215,7 @@ $('guardar').onclick = () => {
 };
 $('compartir').onclick = () => {
   const r = Calculo.calcular(actual, datos.camion);
-  const texto = [actual.nombre || 'Viaje', numero(r.km, 1) + ' km en total', 'Flete: ' + pesos(r.flete), 'Gastos: ' + pesos(r.costo),
+  const texto = [nombreDe(actual), numero(r.km, 1) + ' km en total', 'Flete: ' + pesos(r.flete), 'Gastos: ' + pesos(r.costo),
     (r.ganancia < 0 ? 'Pérdida: ' : 'Ganancia: ') + pesos(Math.abs(r.ganancia)), 'Resultado: ' + r.veredicto,
     ...(r.faltan.length ? ['Falta contar: ' + r.faltan.join(', ')] : [])].join('\n');
   open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');

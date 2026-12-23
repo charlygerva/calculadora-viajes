@@ -2,9 +2,9 @@
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'calculadora-viajes';
 const CAMION = { consumoCargado: '37', consumoVacio: '37', gasoil: '2.500', tipoChofer: 'porcentaje', chofer: '',
-  desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', meta: '1.200.000' };
+  desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', gananciaDia: '100.000', meta: '1.200.000' };
 const VIAJE = { origen: '', origenPos: '', destino: '', destinoPos: '', nombre: '', fecha: '', toneladas: '30', kmCargado: '', kmVacio: '', tipoTarifa: 'tonelada', tarifa: '',
-  peajes: '', otros: '', comision: '', plazo: '' };
+  peajes: '', otros: '', comision: '', dias: '', plazo: '' };
 const GASTOS = { gasoil: 'Gasoil', chofer: 'Chofer', desgaste: 'Cubiertas y arreglos', peajes: 'Peajes', otros: 'Otros',
   fijos: 'Parte de gastos fijos', comision: 'Comisión', impuestos: 'Impuestos' };
 
@@ -52,6 +52,7 @@ function mostrarResultado() {
   const r = Calculo.calcular(actual, datos.camion);
   $('errores').replaceChildren(...r.errores.map((e) => Object.assign(document.createElement('p'), { textContent: e })));
   $('detalle').hidden = r.errores.length > 0;
+  $('form-viaje').elements.dias.placeholder = r.diasEstimados ? 'Estimado: ' + r.diasEstimados : '';
   if (r.errores.length) return;
   $('veredicto').textContent = r.veredicto;
   $('veredicto').className = r.veredicto.split(' ')[0];
@@ -60,7 +61,9 @@ function mostrarResultado() {
   $('titulo-ganancia').textContent = r.ganancia < 0 ? 'Perdés' : 'Te queda';
   $('ganancia').textContent = pesos(Math.abs(r.ganancia));
   $('por-km').textContent = pesos(r.gananciaPorKm) + ' por km, sobre ' + numero(r.km, 1) + ' km en total';
-  $('minima').textContent = 'Para no perder: ' + haciaArriba(r.tarifaSinPerder) + unidad(actual) + '. Para ganar lo que querés: ' + haciaArriba(r.tarifaMinima) + unidad(actual) + '.';
+  $('por-dia').textContent = pesos(r.gananciaPorDia) + ' por día, con el camión ocupado ' + numero(r.dias, 1) + (r.dias === 1 ? ' día' : ' días') +
+    (r.minimoPorDia ? '. Tu mínimo es ' + pesos(r.minimoPorDia) + ' por día.' : '.');
+  $('minima').textContent = 'Para no perder: ' + haciaArriba(r.tarifaSinPerder) + unidad(actual) + '. Para que valga la pena: ' + haciaArriba(r.tarifaMinima) + unidad(actual) + '.';
   $('adelanto').hidden = !r.plazo;
   $('adelanto').textContent = 'Tenés que adelantar unos ' + pesos(r.adelanto) + ' y esperar ' + numero(r.plazo) + ' días para cobrar.';
   const filas = [['Flete', r.flete], ...Object.keys(GASTOS).filter((k) => r.gastos[k]).map((k) => [GASTOS[k] + (k === 'gasoil' ? ' (' + numero(r.litros) + ' L)' : ''), -r.gastos[k]])];
@@ -230,7 +233,7 @@ $('guardar').onclick = () => {
 $('compartir').onclick = () => {
   const r = Calculo.calcular(actual, datos.camion);
   const texto = [nombreDe(actual), numero(r.km, 1) + ' km en total', 'Flete: ' + pesos(r.flete), 'Gastos: ' + pesos(r.costo),
-    (r.ganancia < 0 ? 'Pérdida: ' : 'Ganancia: ') + pesos(Math.abs(r.ganancia)), 'Resultado: ' + r.veredicto,
+    (r.ganancia < 0 ? 'Pérdida: ' : 'Ganancia: ') + pesos(Math.abs(r.ganancia)), pesos(r.gananciaPorDia) + ' por día (' + numero(r.dias, 1) + ' días)', 'Resultado: ' + r.veredicto,
     ...(r.faltan.length ? ['Falta contar: ' + r.faltan.join(', ')] : [])].join('\n');
   open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
 };

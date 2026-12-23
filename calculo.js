@@ -16,12 +16,12 @@
 
   const CAMPOS_VIAJE = {
     kmCargado: 'km cargado', kmVacio: 'km vacío', toneladas: 'toneladas', tarifa: 'tarifa',
-    peajes: 'peajes', otros: 'otros gastos', comision: 'comisión', plazo: 'plazo de cobro',
+    peajes: 'peajes', otros: 'otros gastos', comision: 'comisión', dias: 'días que ocupa el viaje', plazo: 'plazo de cobro',
   };
   const CAMPOS_CAMION = {
     consumoCargado: 'consumo cargado', consumoVacio: 'consumo vacío', gasoil: 'precio del gasoil',
     chofer: 'chofer', desgaste: 'desgaste por km', fijos: 'gastos fijos del mes',
-    viajesMes: 'viajes por mes', impuestos: 'impuestos', margen: 'margen deseado',
+    viajesMes: 'viajes por mes', impuestos: 'impuestos', margen: 'margen deseado', gananciaDia: 'ganancia mínima por día',
   };
 
   function calcular(viaje, camion) {
@@ -69,6 +69,11 @@
     const ganancia = flete - costo;
     const fleteSinPerder = costoSinPorcentajes / (1 - porcentajes);
     const fleteMinimo = costoSinPorcentajes / (1 - porcentajes - margen);
+    // Si no se cargan los días: 500 km por día más 2 días para cargar, esperar y descargar.
+    const diasEstimados = Math.ceil(km / 500) + 2;
+    const dias = v.dias || diasEstimados;
+    const gananciaMinima = c.gananciaDia * dias;
+    const fleteConviene = Math.max(fleteMinimo, (costoSinPorcentajes + gananciaMinima) / (1 - porcentajes));
     const tolerancia = 0.01; // un centavo, por redondeo de decimales
 
     // Sin cargar (vacío) no es lo mismo que cero: el cero es una decisión.
@@ -78,12 +83,13 @@
     return {
       errores, km, flete, litros, gastos, costo, ganancia, faltan,
       gananciaPorKm: ganancia / km,
-      fleteSinPerder, fleteMinimo,
+      dias, diasEstimados, gananciaMinima, minimoPorDia: c.gananciaDia, gananciaPorDia: ganancia / dias,
+      fleteSinPerder, fleteConviene,
       tarifaSinPerder: fleteSinPerder / unidades,
-      tarifaMinima: fleteMinimo / unidades,
+      tarifaMinima: fleteConviene / unidades,
       plazo: v.plazo,
       adelanto: gastos.gasoil + gastos.chofer + gastos.peajes + gastos.otros,
-      veredicto: ganancia < -tolerancia ? 'NO CONVIENE'
+      veredicto: ganancia < -tolerancia || ganancia + tolerancia < gananciaMinima ? 'NO CONVIENE'
         : ganancia + tolerancia < flete * margen || ganancia <= tolerancia ? 'JUSTO' : 'CONVIENE',
     };
   }

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de viajes</title>
+<meta name="description" content="Calculá si un flete deja ganancia antes de aceptarlo.">
+<meta name="theme-color" content="#12344d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root { color-scheme: light dark; --fondo:#f1f4f6; --caja:#fff; --texto:#14212b; --suave:#536572; --linea:#cbd5dc;
+  --marca:#12344d; --sobre-marca:#fff; --bien:#17693a; --justo:#8a5300; --mal:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --fondo:#0e161c; --caja:#18242d; --texto:#edf2f5; --suave:#a3b4bf; --linea:#364852; --marca:#8cc8ef; --sobre-marca:#0b1f2d; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--fondo); color:var(--texto); font:17px/1.45 system-ui,sans-serif; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+header, main { max-width:1000px; margin:auto; padding:14px 16px; }
+h1 { font-size:1.35rem; margin:0; } h2 { font-size:1.1rem; margin:0 0 12px; }
+section > .caja, .columnas > * { margin-bottom:14px; }
+.caja { background:var(--caja); border:1px solid var(--linea); border-radius:12px; padding:16px; }
+.campos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ancho { grid-column:1/-1; }
+label { display:flex; flex-direction:column; justify-content:flex-end; gap:4px; font-size:.9rem; color:var(--suave); min-width:0; }
+input, select { width:100%; min-height:48px; padding:8px 10px; font:inherit; font-size:1.05rem; color:var(--texto); background:var(--fondo); border:1px solid var(--suave); border-radius:8px; }
+button { min-height:48px; padding:8px 14px; font:inherit; font-weight:600; border-radius:8px; border:1px solid var(--marca); color:var(--marca); background:transparent; cursor:pointer; }
+button.fuerte { background:var(--marca); color:var(--sobre-marca); }
+:focus-visible { outline:3px solid #e08a00; outline-offset:2px; }
+.botones { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+#veredicto { font-size:1.6rem; font-weight:800; text-align:center; padding:14px; border-radius:10px; color:#fff; }
+.CONVIENE { background:var(--bien); } .JUSTO { background:var(--justo); } .NO { background:var(--mal); }
+.grande { font-size:1.7rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.aviso { border-left:4px solid #e08a00; padding:8px 12px; background:var(--fondo); margin:12px 0; }
+dl { margin:12px 0 0; } dl div { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--linea); }
+dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+.suave { color:var(--suave); font-size:.9rem; } p { margin:8px 0; }
+progress { width:100%; height:18px; accent-color:var(--bien); }
+.viaje h3 { margin:0; font-size:1.05rem; overflow-wrap:anywhere; }
+.check { flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; min-height:44px; color:var(--texto); }
+.check input { width:24px; min-height:24px; }
+nav { position:fixed; inset:auto 0 0; display:flex; justify-content:center; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--caja); border-top:1px solid var(--linea); }
+nav button { flex:1; max-width:220px; border-color:transparent; padding:8px 4px; }
+nav button[aria-current] { background:var(--marca); color:var(--sobre-marca); }
+@media (min-width:800px) { .columnas { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; } }
+</style>
+</head>
+<body>
+<header><h1>Calculadora de viajes</h1></header>
+<main>
+  <section id="calcular">
+    <div class="columnas">
+      <form id="form-viaje" class="caja" autocomplete="off">
+        <h2>El viaje</h2>
+        <div class="campos">
+          <label class="ancho">Destino o cliente<input name="nombre" maxlength="80" placeholder="Ej.: Campana a Rosario"></label>
+          <label>Fecha<input name="fecha" type="date"></label>
+          <label>Toneladas<input name="toneladas" inputmode="decimal"></label>
+          <label>Km cargado<input name="kmCargado" inputmode="decimal"></label>
+          <label>Km vacío<input name="kmVacio" inputmode="decimal"></label>
+          <label>Cómo te pagan<select name="tipoTarifa"><option value="tonelada">Por tonelada</option><option value="km">Por km cargado</option><option value="total">Total del viaje</option></select></label>
+          <label>Tarifa ($)<input name="tarifa" inputmode="decimal"></label>
+          <label>Peajes ($)<input name="peajes" inputmode="decimal"></label>
+          <label>Otros gastos ($)<input name="otros" inputmode="decimal"></label>
+          <label>Comisión (%)<input name="comision" inputmode="decimal"></label>
+          <label>Cobro a (días)<input name="plazo" inputmode="numeric"></label>
+        </div>
+        <div class="botones"><button type="button" id="limpiar">Limpiar</button></div>
+      </form>
+      <div class="caja" id="resultado">
+        <h2>Resultado</h2>
+        <div id="errores" class="suave"></div>
+        <div id="detalle" hidden>
+          <div id="veredicto" role="status"></div>
+          <div id="faltan" class="aviso"></div>
+          <p class="suave" id="titulo-ganancia"></p>
+          <div class="grande" id="ganancia"></div>
+          <div class="suave" id="por-km"></div>
+          <div class="aviso"><strong>Para negociar</strong><div id="minima"></div></div>
+          <p id="adelanto"></p>
+          <dl id="desglose"></dl>
+          <div class="botones"><button type="button" class="fuerte" id="guardar">Guardar viaje</button><button type="button" id="compartir">Compartir por WhatsApp</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viajes" hidden>
+    <div class="caja">
+      <h2>Mes</h2>
+      <label>Elegí el mes<input type="month" id="mes"></label>
+      <p class="grande" id="total-mes"></p>
+      <progress id="progreso" max="1" value="0" aria-label="Avance hacia la meta"></progress>
+      <p class="suave" id="texto-meta"></p>
+    </div>
+    <div id="lista"></div>
+  </section>
+
+  <section id="camion" hidden>
+    <form id="form-camion" class="caja" autocomplete="off">
+      <h2>Mi camión</h2>
+      <div class="campos">
+        <label>Consumo cargado (L/100 km)<input name="consumoCargado" inputmode="decimal"></label>
+        <label>Consumo vacío (L/100 km)<input name="consumoVacio" inputmode="decimal"></label>
+        <label class="ancho">Precio del gasoil ($ por litro)<input name="gasoil" inputmode="decimal"></label>
+        <label>Pago al chofer<select name="tipoChofer"><option value="porcentaje">% del flete</option><option value="km">$ por km</option><option value="viaje">$ por viaje</option></select></label>
+        <label>Chofer (valor)<input name="chofer" inputmode="decimal"></label>
+        <label class="ancho">Cubiertas, aceite y arreglos ($ por km)<input name="desgaste" inputmode="decimal"></label>
+        <label>Gastos fijos del mes: seguro, patente ($)<input name="fijos" inputmode="decimal"></label>
+        <label>Viajes por mes<input name="viajesMes" inputmode="decimal"></label>
+        <label>Impuestos (% del flete)<input name="impuestos" inputmode="decimal"></label>
+        <label>Margen deseado (%)<input name="margen" inputmode="decimal"></label>
+        <label class="ancho">Meta de ganancia por mes ($)<input name="meta" inputmode="decimal"></label>
+      </div>
+      <p class="suave">Se guarda solo. Si un gasto no existe, poné 0; si lo dejás vacío, la app te avisa que falta. Cambiar estos datos no modifica los viajes ya guardados.</p>
+    </form>
+    <div class="caja">
+      <h2>Copia de seguridad</h2>
+      <p class="suave">Los datos quedan solo en este dispositivo. Para pasarlos del celular a la PC, exportá acá e importá allá.</p>
+      <div class="botones"><button type="button" id="exportar">Exportar</button><button type="button" id="importar">Importar</button></div>
+      <input type="file" id="archivo" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+<nav aria-label="Secciones">
+  <button data-ir="calcular" aria-current="page">Calcular</button>
+  <button data-ir="viajes">Mis viajes</button>
+  <button data-ir="camion">Mi camión</button>
+</nav>
+<script src="calculo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

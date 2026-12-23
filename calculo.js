@@ -36,7 +36,7 @@
     }
 
     const km = v.kmCargado + v.kmVacio;
-    if (!km) errores.push('Poné los kilómetros del viaje.');
+    if (!km) errores.push('Faltan los km: escribí la localidad de origen y la de destino, y se calculan solos.');
     if (!v.tarifa) errores.push('Poné la tarifa que te ofrecen.');
     if (viaje.tipoTarifa === 'tonelada' && !v.toneladas) errores.push('Poné las toneladas.');
     if (viaje.tipoTarifa === 'km' && km && !v.kmCargado) errores.push('Poné los km cargado: la tarifa es por km cargado.');

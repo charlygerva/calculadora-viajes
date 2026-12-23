@@ -150,28 +150,59 @@ function cerrarRuta() {
   $('ruta').hidden = true;
   for (const campo of ['origen', 'destino']) { buscador[campo].turno++; clearTimeout(buscador[campo].espera); opciones(campo).hidden = true; }
 }
+const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function calcularRuta() {
   const pedido = ++pedidoRuta;
   if (!actual.origenPos || !actual.destinoPos) return;
-  $('ruta').hidden = false;
+  if (kmRuta !== null) { kmRuta = null; ponerKm('', ''); } // no mezclar km viejos con la localidad nueva
+  $('ruta').hidden = false; $('reintentar').hidden = true;
   $('ruta-google').href = Ruta.enGoogle(actual.origen, actual.destino);
   $('ruta-texto').textContent = 'Calculando los km…';
-  try {
-    const km = await Ruta.km(actual.origenPos, actual.destinoPos);
+  // El servicio admite un pedido por segundo. Si falla, se insiste dos veces.
+  for (let intento = 0; intento < 3; intento++) {
+    await pausa(1000);
     if (pedido !== pedidoRuta) return;
-    kmRuta = km;
-    ponerKm(numero(km), $('vuelvo-vacio').checked ? numero(km) : '');
-    $('ruta-texto').textContent = numero(km) + ' km de ida, entre los centros de las localidades. Si vas a un pozo o a un campo, sumá esos km a mano, de ida y de vuelta.';
-  } catch {
-    if (pedido === pedidoRuta) $('ruta-texto').textContent = 'No se pudieron calcular los km. Revisá la conexión o ponelos a mano.';
+    try {
+      const km = await Ruta.km(actual.origenPos, actual.destinoPos);
+      if (pedido !== pedidoRuta) return;
+      kmRuta = km;
+      ponerKm(numero(km), $('vuelvo-vacio').checked ? numero(km) : '');
+      $('ruta-texto').textContent = actual.origen + ' → ' + actual.destino + ': ' + numero(km) + ' km de ida, entre los centros de las localidades. Si vas a un pozo o a un campo, sumá esos km a mano, de ida y de vuelta.';
+      return;
+    } catch { /* se reintenta */ }
   }
+  if (pedido !== pedidoRuta) return;
+  $('ruta-texto').textContent = 'No se pudieron calcular los km. Revisá la conexión y tocá Reintentar.';
+  $('reintentar').hidden = false;
 }
+$('reintentar').onclick = calcularRuta;
 const buscador = { origen: { turno: 0 }, destino: { turno: 0 } };
 function avisar(caja, texto) { caja.replaceChildren(Object.assign(document.createElement('p'), { className: 'suave', textContent: texto })); caja.hidden = false; }
 for (const campo of ['origen', 'destino']) {
   const b = buscador[campo], caja = opciones(campo), entrada = $('form-viaje').elements[campo];
+  const tomar = (l) => { actual[campo] = l.nombre.slice(0, 80); actual[campo + 'Pos'] = l.pos; calcularRuta(); };
+  const cerrar = () => { entrada.value = actual[campo]; caja.hidden = true; };
+  const buscar = async () => {
+    const turno = b.turno;
+    avisar(caja, 'Buscando…');
+    let lugares;
+    try { lugares = await Ruta.buscar(entrada.value); }
+    catch { if (turno === b.turno) avisar(caja, 'No se pudo buscar. Revisá la conexión y volvé a escribir la localidad.'); return; }
+    if (turno !== b.turno) return;
+    if (!lugares.length) return avisar(caja, 'No encontré esa localidad. Fijate cómo está escrita o probá con otra cercana.');
+    // Se toma la primera sin esperar que la toquen; la lista queda para cambiarla.
+    tomar(lugares[0]);
+    avisar(caja, 'Tomé la primera. Si es otra, tocala:');
+    caja.append(...lugares.map((l) => {
+      const boton = Object.assign(document.createElement('button'), { type: 'button', textContent: l.nombre });
+      if (l.zona) boton.append(Object.assign(document.createElement('small'), { textContent: 'Zona: ' + l.zona }));
+      boton.onclick = () => { if (actual[campo + 'Pos'] !== l.pos) tomar(l); cerrar(); };
+      return boton;
+    }));
+    if (lugares.length === 1 || document.activeElement !== entrada) cerrar();
+  };
   entrada.addEventListener('input', () => {
-    const turno = ++b.turno;
+    b.turno++;
     clearTimeout(b.espera);
     const habiaRuta = kmRuta !== null || (actual.origenPos && actual.destinoPos);
     actual[campo + 'Pos'] = '';
@@ -179,28 +210,11 @@ for (const campo of ['origen', 'destino']) {
     pedidoRuta++; $('ruta').hidden = true;
     // Los km de la ruta anterior ya no corresponden.
     if (habiaRuta) { kmRuta = null; ponerKm('', ''); }
-    if (entrada.value.trim().length < 3) return;
-    b.espera = setTimeout(async () => {
-      avisar(caja, 'Buscando…');
-      try {
-        const lugares = await Ruta.buscar(entrada.value);
-        if (turno !== b.turno) return;
-        if (!lugares.length) return avisar(caja, 'No encontré esa localidad. Probá con otra cercana o poné los km a mano.');
-        caja.replaceChildren(...lugares.map((l) => {
-          const boton = Object.assign(document.createElement('button'), { type: 'button', textContent: l.nombre });
-          if (l.zona) boton.append(Object.assign(document.createElement('small'), { textContent: 'Zona: ' + l.zona }));
-          boton.onclick = () => {
-            b.turno++;
-            actual[campo] = entrada.value = l.nombre.slice(0, 80);
-            actual[campo + 'Pos'] = l.pos;
-            caja.hidden = true;
-            calcularRuta();
-          };
-          return boton;
-        }));
-      } catch { if (turno === b.turno) avisar(caja, 'No se pudo buscar. Revisá la conexión o poné los km a mano.'); }
-    }, 400);
+    if (entrada.value.trim().length >= 3) b.espera = setTimeout(buscar, 600);
   });
+  caja.addEventListener('mousedown', (e) => e.preventDefault()); // que tocar la lista no la cierre antes de elegir
+  entrada.addEventListener('blur', (e) => { if (actual[campo + 'Pos'] && !caja.contains(e.relatedTarget)) cerrar(); });
+  entrada.addEventListener('keydown', (e) => { if (e.key === 'Enter' && actual[campo + 'Pos']) cerrar(); });
 }
 $('vuelvo-vacio').onchange = () => ponerKm(actual.kmCargado, $('vuelvo-vacio').checked ? actual.kmCargado : '');
 

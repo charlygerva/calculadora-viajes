@@ -1,8 +1,8 @@
 // Al cambiar un .js, subir su ?v= en index.html y acá, para no mezclar versiones.
 // Con señal usa siempre la última versión publicada; sin señal, la copia guardada.
 const PREFIJO = 'calculadora-viajes-';
-const CACHE = PREFIJO + 'v6';
-const ARCHIVOS = ['./', 'index.html', 'calculo.js?v=6', 'ruta.js?v=4', 'app.js?v=6', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fuente.woff2'];
+const CACHE = PREFIJO + 'v7';
+const ARCHIVOS = ['./', 'index.html', 'calculo.js?v=6', 'ruta.js?v=7', 'app.js?v=7', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fuente.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

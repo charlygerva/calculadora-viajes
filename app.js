@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const CLAVE = 'calculadora-viajes';
-const CAMION = { consumoCargado: '37', consumoVacio: '37', gasoil: '2.500', tipoChofer: 'porcentaje', chofer: '',
+const CAMION = { base: '', basePos: '', consumoCargado: '37', consumoVacio: '37', gasoil: '2.500', tipoChofer: 'porcentaje', chofer: '',
   desgaste: '', fijos: '', viajesMes: '', impuestos: '', margen: '20', cubierta: '770.000', meta: '1.200.000' };
 const VIAJE = { origen: '', origenPos: '', destino: '', destinoPos: '', nombre: '', fecha: '', toneladas: '30', kmCargado: '', kmVacio: '', tipoTarifa: 'tonelada', tarifa: '',
   peajes: '', otros: '', comision: '', dias: '', plazo: '' };
@@ -140,7 +140,9 @@ for (const form of [$('form-viaje'), $('form-camion')]) {
 }
 $('limpiar').onclick = () => { actual = nuevoViaje(); llenar($('form-viaje'), actual); cerrarRuta(); mostrarResultado(); };
 // --- Origen, destino y km automáticos ---
-let kmRuta = null; // km que puso la app; null si no hay ruta calculada
+let tramos = null; // km que puso la app: { ida, cargado, vuelta }; null si no hay ruta calculada
+const CAMPOS_LUGAR = ['origen', 'destino', 'base'];
+const duenio = (campo) => (campo === 'base' ? datos.camion : actual); // la base es del camión, no del viaje
 let pedidoRuta = 0;
 const opciones = (campo) => document.querySelector('[data-para=' + campo + ']');
 function ponerKm(cargado, vacio) {
@@ -149,15 +151,24 @@ function ponerKm(cargado, vacio) {
   mostrarResultado();
 }
 function cerrarRuta() {
-  pedidoRuta++; kmRuta = null;
+  pedidoRuta++; tramos = null;
   $('ruta').hidden = true;
-  for (const campo of ['origen', 'destino']) { buscador[campo].turno++; clearTimeout(buscador[campo].espera); opciones(campo).hidden = true; }
+  for (const campo of CAMPOS_LUGAR) { buscador[campo].turno++; clearTimeout(buscador[campo].espera); opciones(campo).hidden = true; }
+}
+function mostrarTramos() {
+  const { base } = datos.camion, t = tramos, vuelve = $('vuelvo-vacio').checked;
+  ponerKm(numero(t.cargado), numero(t.ida + (vuelve ? t.vuelta : 0)));
+  $('ruta-texto').textContent = (t.conBase ? base + ' → ' + actual.origen + ': ' + numero(t.ida) + ' km vacío. ' : '') +
+    actual.origen + ' → ' + actual.destino + ': ' + numero(t.cargado) + ' km cargado. ' +
+    (vuelve ? 'Vuelta a ' + (t.conBase ? base : actual.origen) + ': ' + numero(t.vuelta) + ' km vacío. ' : '') +
+    (t.conBase ? '' : 'Falta sumar los km hasta la carga: poné en Mi camión dónde está guardado. ') +
+    'Se mide entre los centros de las localidades: si vas a un pozo o a un campo, sumá esos km a mano.';
 }
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function calcularRuta() {
   const pedido = ++pedidoRuta;
   if (!actual.origenPos || !actual.destinoPos) return;
-  if (kmRuta !== null) { kmRuta = null; ponerKm('', ''); } // no mezclar km viejos con la localidad nueva
+  if (tramos) { tramos = null; ponerKm('', ''); } // no mezclar km viejos con la localidad nueva
   $('ruta').hidden = false; $('reintentar').hidden = true;
   $('ruta-google').href = Ruta.enGoogle(actual.origen, actual.destino);
   $('ruta-texto').textContent = 'Calculando los km…';
@@ -166,11 +177,11 @@ async function calcularRuta() {
     await pausa(1000);
     if (pedido !== pedidoRuta) return;
     try {
-      const km = await Ruta.km(actual.origenPos, actual.destinoPos);
+      const { basePos } = datos.camion;
+      const km = await Ruta.tramos(basePos ? [basePos, actual.origenPos, actual.destinoPos, basePos] : [actual.origenPos, actual.destinoPos]);
       if (pedido !== pedidoRuta) return;
-      kmRuta = km;
-      ponerKm(numero(km), $('vuelvo-vacio').checked ? numero(km) : '');
-      $('ruta-texto').textContent = actual.origen + ' → ' + actual.destino + ': ' + numero(km) + ' km de ida, entre los centros de las localidades. Si vas a un pozo o a un campo, sumá esos km a mano, de ida y de vuelta.';
+      tramos = basePos ? { conBase: true, ida: km[0], cargado: km[1], vuelta: km[2] } : { conBase: false, ida: 0, cargado: km[0], vuelta: km[0] };
+      mostrarTramos();
       return;
     } catch { /* se reintenta */ }
   }
@@ -179,12 +190,12 @@ async function calcularRuta() {
   $('reintentar').hidden = false;
 }
 $('reintentar').onclick = calcularRuta;
-const buscador = { origen: { turno: 0 }, destino: { turno: 0 } };
+const buscador = { origen: { turno: 0 }, destino: { turno: 0 }, base: { turno: 0 } };
 function avisar(caja, texto) { caja.replaceChildren(Object.assign(document.createElement('p'), { className: 'suave', textContent: texto })); caja.hidden = false; }
-for (const campo of ['origen', 'destino']) {
-  const b = buscador[campo], caja = opciones(campo), entrada = $('form-viaje').elements[campo];
-  const tomar = (l) => { actual[campo] = l.nombre.slice(0, 80); actual[campo + 'Pos'] = l.pos; calcularRuta(); };
-  const cerrar = () => { entrada.value = actual[campo]; caja.hidden = true; };
+for (const campo of CAMPOS_LUGAR) {
+  const b = buscador[campo], caja = opciones(campo), entrada = $(campo === 'base' ? 'form-camion' : 'form-viaje').elements[campo];
+  const tomar = (l) => { Object.assign(duenio(campo), { [campo]: l.nombre.slice(0, 80), [campo + 'Pos']: l.pos }); if (campo === 'base') guardarDatos(); calcularRuta(); };
+  const cerrar = () => { entrada.value = duenio(campo)[campo]; caja.hidden = true; };
   const buscar = async () => {
     const turno = b.turno;
     avisar(caja, 'Buscando…');
@@ -199,7 +210,7 @@ for (const campo of ['origen', 'destino']) {
     caja.append(...lugares.map((l) => {
       const boton = Object.assign(document.createElement('button'), { type: 'button', textContent: l.nombre });
       if (l.zona) boton.append(Object.assign(document.createElement('small'), { textContent: 'Zona: ' + l.zona }));
-      boton.onclick = () => { if (actual[campo + 'Pos'] !== l.pos) tomar(l); cerrar(); };
+      boton.onclick = () => { if (duenio(campo)[campo + 'Pos'] !== l.pos) tomar(l); cerrar(); };
       return boton;
     }));
     if (lugares.length === 1 || document.activeElement !== entrada) cerrar();
@@ -207,19 +218,24 @@ for (const campo of ['origen', 'destino']) {
   entrada.addEventListener('input', () => {
     b.turno++;
     clearTimeout(b.espera);
-    const habiaRuta = kmRuta !== null || (actual.origenPos && actual.destinoPos);
-    actual[campo + 'Pos'] = '';
+    const habiaRuta = tramos || (actual.origenPos && actual.destinoPos);
+    duenio(campo)[campo + 'Pos'] = '';
     caja.replaceChildren(); caja.hidden = true;
     pedidoRuta++; $('ruta').hidden = true;
     // Los km de la ruta anterior ya no corresponden.
-    if (habiaRuta) { kmRuta = null; ponerKm('', ''); }
+    if (habiaRuta) { tramos = null; ponerKm('', ''); }
+    if (campo === 'base' && !entrada.value.trim()) calcularRuta();
     if (entrada.value.trim().length >= 3) b.espera = setTimeout(buscar, 600);
   });
   caja.addEventListener('mousedown', (e) => e.preventDefault()); // que tocar la lista no la cierre antes de elegir
-  entrada.addEventListener('blur', (e) => { if (actual[campo + 'Pos'] && !caja.contains(e.relatedTarget)) cerrar(); });
-  entrada.addEventListener('keydown', (e) => { if (e.key === 'Enter' && actual[campo + 'Pos']) cerrar(); });
+  entrada.addEventListener('blur', (e) => { if (duenio(campo)[campo + 'Pos'] && !caja.contains(e.relatedTarget)) cerrar(); });
+  entrada.addEventListener('keydown', (e) => { if (e.key === 'Enter' && duenio(campo)[campo + 'Pos']) cerrar(); });
 }
-$('vuelvo-vacio').onchange = () => ponerKm(actual.kmCargado, $('vuelvo-vacio').checked ? actual.kmCargado : '');
+$('vuelvo-vacio').onchange = () => {
+  if (tramos) mostrarTramos();
+  else if (actual.origenPos && actual.destinoPos) calcularRuta();
+  else ponerKm(actual.kmCargado, $('vuelvo-vacio').checked ? actual.kmCargado : '');
+};
 
 $('mes').onchange = () => { if (!$('mes').value) $('mes').value = hoy().slice(0, 7); mostrarViajes(); };
 

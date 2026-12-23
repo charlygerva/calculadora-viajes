@@ -76,7 +76,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
         <div class="campos">
           <div class="ancho lugar"><label>Localidad de origen<input name="origen" maxlength="80" placeholder="Ej.: Campana"></label><div class="opciones" data-para="origen" hidden></div></div>
           <div class="ancho lugar"><label>Localidad de destino<input name="destino" maxlength="80" placeholder="Ej.: Añelo"></label><div class="opciones" data-para="destino" hidden></div></div>
-          <label class="ancho check"><input type="checkbox" id="vuelvo-vacio" checked>Vuelvo vacío (suma los km de vuelta)</label>
+          <label class="ancho check"><input type="checkbox" id="vuelvo-vacio" checked>Vuelvo vacío a casa (suma los km de vuelta)</label>
           <div class="ancho" id="ruta" hidden><p id="ruta-texto" role="status"></p><button type="button" id="reintentar" hidden>Reintentar</button> <a id="ruta-google" target="_blank" rel="noopener">Ver la ruta en Google Maps</a></div>
           <label class="ancho">Cliente o nombre (opcional)<input name="nombre" maxlength="80"></label>
           <label>Fecha<input name="fecha" type="date"></label>
@@ -128,6 +128,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
     <form id="form-camion" class="caja" autocomplete="off">
       <h2>Mi camión</h2>
       <div class="campos">
+        <div class="ancho lugar"><label>¿En qué localidad está guardado el camión?<input name="base" maxlength="80" placeholder="Escribí la localidad"></label><div class="opciones" data-para="base" hidden></div></div>
         <label>Consumo cargado (L/100 km)<input name="consumoCargado" inputmode="decimal"></label>
         <label>Consumo vacío (L/100 km)<input name="consumoVacio" inputmode="decimal"></label>
         <label class="ancho">Precio del gasoil ($ por litro)<input name="gasoil" inputmode="decimal"></label>
@@ -157,7 +158,7 @@ nav button[aria-current] { color:#1a0533; background:var(--flu); box-shadow:0 0 
   <button data-ir="camion">Mi camión</button>
 </nav>
 <script src="calculo.js?v=6"></script>
-<script src="ruta.js?v=4"></script>
-<script src="app.js?v=6"></script>
+<script src="ruta.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

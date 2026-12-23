@@ -46,14 +46,16 @@ const Ruta = (() => {
     return [...lugares.values()].sort((a, b) => a.puntos - b.puntos).slice(0, 7);
   }
 
-  async function km(desde, hasta) {
-    const punto = (p) => p.split(',').reverse().join(',');
-    const j = await pedir('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + punto(desde) + ';' + punto(hasta) + '?overview=false');
-    if (j.code !== 'Ok' || !(j.routes?.[0]?.distance >= 0)) throw new Error('sin ruta');
-    return Math.round(j.routes[0].distance / 1000);
+  // Km de cada tramo de un recorrido, en un solo pedido.
+  async function tramos(puntos) {
+    const lista = puntos.map((p) => p.split(',').reverse().join(',')).join(';');
+    const j = await pedir('https://routing.openstreetmap.de/routed-car/route/v1/driving/' + lista + '?overview=false');
+    const legs = j.routes?.[0]?.legs;
+    if (j.code !== 'Ok' || legs?.length !== puntos.length - 1) throw new Error('sin ruta');
+    return legs.map((l) => Math.round(l.distance / 1000));
   }
 
   const enGoogle = (origen, destino) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' +
     encodeURIComponent(origen + ', Argentina') + '&destination=' + encodeURIComponent(destino + ', Argentina');
-  return { buscar, km, enGoogle };
+  return { buscar, tramos, enGoogle };
 })();
